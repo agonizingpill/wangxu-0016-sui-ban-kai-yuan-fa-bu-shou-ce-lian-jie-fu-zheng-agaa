@@ -64,3 +64,8 @@ class Confirmation(Payload):
     section_id: int = Field(gt=0)
     ranking_job: int = Field(gt=0)
     rationale: str = Field(min_length=10, max_length=500)
+
+
+class LabelInput(Payload):
+    section_id: int = Field(gt=0)
+    verdict: str = Field(pattern=r"^(suitable|misrecommended)$")

@@ -1,6 +1,7 @@
 """Shortlist contemporaneous passages for a named retired release link."""
 from core.jobs import enqueue
 from domain.guide_index import current_sections
+from domain.model_training import active_model
 from domain.passage_similarity import match
 from domain.release_register import lock_draft
 from domain.retired_links import get_link, retired_targets
@@ -20,8 +21,10 @@ def rank(conn, link_code):
         section for section in current_sections(conn, release["branch"], link["locale"])
         if (section["path"], section["fragment"]) not in retired
     ]
+    model_id, params = active_model(conn)
     return {
         "link_code": link_code, "branch": release["branch"], "locale": link["locale"],
-        "method": "character_tfidf_cosine", "eligible_passages": len(sections),
-        "candidates": match(link["context"], sections),
+        "method": "character_tfidf_cosine", "model_id": model_id,
+        "eligible_passages": len(sections),
+        "candidates": match(link["context"], sections, params=params),
     }

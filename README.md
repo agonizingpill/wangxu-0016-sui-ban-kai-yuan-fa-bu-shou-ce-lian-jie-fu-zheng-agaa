@@ -39,6 +39,8 @@ docker compose exec -T backend python -m scripts.seed_demo
 - `POST /retirements/OLD-CURSOR/ranking` 创建检索，用 `GET /jobs/{id}` 读取。
 - 分支维护者以 `POST /retirements/OLD-CURSOR/confirmation` 提交 `section_id`、`ranking_job`、`rationale`。
 - `POST /releases/RC-248/manifest` 冻结，`GET /releases/RC-248/manifest` 读取。
+- 分支维护者以 `POST /retirements/OLD-CURSOR/labels` 把候选锚点标为 `suitable` 或 `misrecommended`，对同一锚点重复提交即改判。
+- `POST /models/training` 提交检索参数训练作业，`GET /models` 查看各模型状态与验收计数，`POST /models/{id}/activation` 启用验收通过的模型。
 
 库内路径以 `/guide/` 开始并以 `.md` 结束。导入用 `## 标题 {#fragment}` 定义锚点，保留完整正文和审阅的标题行。目录更新通过 `expected_previous_revision` 防止覆盖了维护者没见过的版本。已有确认绑定到旧版本时，冻结操作拒绝；待新快照重新复证、检索和确认后继续。离线凭据用于追溯记录，本服务全程在持久化的 Markdown 和内部路径上计算。
 
@@ -57,6 +59,8 @@ docker compose exec -T backend python -m scripts.seed_demo
 
 当前同分支同语种段落以小写字符 2–5 gram 建立稀疏特征，平滑 IDF、次线性词频和 L2 归一化后，计算旧上下文向量和各段落的余弦相似度。最多列出六个正分候选。同分按路径和锚点排序。候选分数随目录快照和旧链接上下文决定。全部候选不可用或分数为零时，先补充该分支的文档段落，再提交检索。
 
-`backend/domain/` 包含发布登记、Markdown 目录、复证检索和发布签发。`backend/core/` 提供登录、审计与作业，`backend/migrations/` 建表。语言和发布状态枚举见 `domain/contracts.py`。语言约束也见 010、020 迁移，状态计算见 `domain/release_register.py`。清单 SHA-256 用 UTF-8 且键排序的紧凑 JSON 生成。冻结保留原始发布版本，即使随后目录推进，新版本也只影响尚未冻结的发布。
+维护者标注的合适与误荐锚点用于训练检索参数。同一旧链接的标注、同一手册路径跨版本跨语种的标注作为整体只进入训练或验收一侧，无法如此切分时训练暂缓。候选参数与当前启用参数在同一批留出旧链接和候选段落上验收，找回的合适锚点总数变少时新模型被驳回，继续沿用旧模型。启用前标注发生改判时，验收过的模型随即失效，须重新训练并验收通过才可启用。训练作业排队、失败或中断恢复期间，检索始终使用当前启用的模型参数。
+
+`backend/domain/` 包含发布登记、Markdown 目录、复证检索和发布签发。`backend/core/` 提供登录、审计与作业，`backend/migrations/` 建表。语言和发布状态枚举见 `domain/contracts.py`。语言约束也见 010、020 迁移，状态计算见 `domain/release_register.py`。清单 SHA-256 用 UTF-8 且键排序的紧凑 JSON 生成。冻结保留原始发布版本，即使随后目录推进，新版本也只影响尚未冻结的发布。测试额外需要 `pytest` 与 `httpx`，在 `backend/` 运行 `python -m pytest tests/`。
 
 MIT License，见 [LICENSE](LICENSE)。

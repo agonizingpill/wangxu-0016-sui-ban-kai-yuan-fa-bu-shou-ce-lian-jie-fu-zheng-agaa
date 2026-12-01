@@ -2,12 +2,19 @@
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+DEFAULT_PARAMS = {"ngram_min": 2, "ngram_max": 5, "sublinear_tf": True}
 
-def match(context, sections, *, limit=6):
+
+def match(context, sections, *, limit=6, params=None):
     if not sections:
         return []
+    tuned = {**DEFAULT_PARAMS, **(params or {})}
     documents = [section["heading"] + "\n" + section["passage"] for section in sections]
-    indexer = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), sublinear_tf=True)
+    indexer = TfidfVectorizer(
+        analyzer="char_wb",
+        ngram_range=(tuned["ngram_min"], tuned["ngram_max"]),
+        sublinear_tf=tuned["sublinear_tf"],
+    )
     index = indexer.fit_transform(documents)
     similarities = cosine_similarity(indexer.transform([context]), index)[0]
     candidates = []
